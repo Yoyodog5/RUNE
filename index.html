@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RUNE :: Revitalized Universal NPC Emulator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+  :root{--bg:#000;--fg:#e0e0e0;--dim:#666;--dark:#333;--bright:#fff;--font:'Press Start 2P',monospace}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:11px;line-height:2;min-height:100vh;-webkit-font-smoothing:none;image-rendering:pixelated}
+  .container{max-width:700px;margin:0 auto;padding:24px 20px 60px}
+  .header{text-align:center;padding:30px 0 20px;border-bottom:1px solid var(--dark);margin-bottom:24px}
+  .header pre{color:var(--bright);font-family:var(--font);font-size:10px;line-height:1.4;display:inline-block;text-align:left}
+  .subtitle{color:var(--dim);font-size:9px;margin-top:10px;letter-spacing:2px}
+  .credit{color:var(--dark);font-size:8px;margin-top:6px}
+  .controls{padding:16px 0;border-bottom:1px solid var(--dark);margin-bottom:24px}
+  .control-row{display:flex;gap:12px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+  .control-row:last-child{margin-bottom:0}
+  .control-label{color:var(--dim);font-size:10px;min-width:100px}
+  select{background:#111;color:var(--fg);border:1px solid var(--dark);font-family:var(--font);font-size:10px;padding:8px 10px;cursor:pointer;-webkit-appearance:none;border-radius:0}
+  select:focus{outline:1px solid var(--dim)}
+  .btn{background:var(--bg);color:var(--fg);border:1px solid var(--dark);font-family:var(--font);font-size:10px;padding:8px 14px;cursor:pointer;letter-spacing:1px;transition:border-color .15s,color .15s}
+  .btn:hover{border-color:var(--fg);color:var(--bright)}
+  .btn:active{transform:scale(.97)}
+  .btn-generate{display:block;width:100%;font-size:14px;padding:16px 20px;border-color:var(--fg);color:var(--bright);text-align:center;margin-bottom:24px;letter-spacing:2px}
+  .btn-generate:hover{background:var(--bright);color:var(--bg)}
+  .btn-reroll{font-size:8px;padding:4px 10px;color:var(--dim);border-color:var(--dark)}
+  .btn-reroll:hover{color:var(--bright);border-color:var(--fg)}
+  .output{display:none}.output.visible{display:block}
+  .section{margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid #1a1a1a}
+  .section:last-child{border-bottom:none}
+  .section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .section-title{color:var(--dim);font-size:9px;letter-spacing:2px;text-transform:uppercase}
+  .row{margin-bottom:6px}
+  .label{color:var(--dim);font-size:9px}
+  .val{color:var(--fg)}
+  .val-big{color:var(--bright);font-size:14px;line-height:2}
+  .roll-tag{color:var(--dark);font-size:8px}
+  .motivation-item{padding:6px 0 6px 16px;border-left:2px solid var(--dark);margin-bottom:8px}
+  .motivation-item .val-big{font-size:12px}
+  .summary-box{border:1px solid var(--dark);padding:16px 20px;margin:24px 0}
+  .summary-text{color:var(--bright);font-size:11px;line-height:2.2}
+  .summary-text strong{color:var(--bright);text-decoration:underline;text-decoration-color:var(--dark);text-underline-offset:3px}
+  .sep{text-align:center;color:var(--dark);font-size:8px;padding:10px 0;letter-spacing:4px;margin-bottom:20px}
+  .footer{text-align:center;padding:24px 0;color:var(--dark);font-size:8px;border-top:1px solid #1a1a1a;margin-top:10px}
+  .btn-copy{display:block;width:100%;font-size:11px;padding:14px 20px;text-align:center;margin:20px 0 0;letter-spacing:2px}
+  .btn-copy.copied{color:var(--bright);border-color:var(--bright)}
+  .cursor{display:inline-block;width:8px;height:14px;background:var(--fg);animation:blink 1s step-end infinite;vertical-align:text-bottom;margin-left:4px}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+  @media(max-width:500px){body{font-size:10px}.container{padding:16px 12px 50px}.header pre{font-size:8px}.val-big{font-size:12px}.summary-text{font-size:10px}.btn-generate{font-size:12px;padding:14px 16px}.control-label{min-width:80px;font-size:9px}select{font-size:9px}}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <pre>
+ ____  _   _ _   _ _____
+|  _ \| | | | \ | | ____|
+| |_) | | | |  \| |  _|
+|  _ <| |_| | |\  | |___
+|_| \_\\___/|_| \_|_____|</pre>
+    <div class="subtitle">Revitalized Universal NPC Emulator</div>
+    <div class="credit">Based on UNE Revised by Zach Best</div>
+  </div>
+  <div class="controls">
+    <div class="control-row">
+      <span class="control-label">R-Level</span>
+      <select id="rlevel">
+        <option value="1">1 - Order</option>
+        <option value="2">2 - Calm</option>
+        <option value="3" selected>3 - Standard</option>
+        <option value="4">4 - Disarray</option>
+        <option value="5">5 - Chaos</option>
+      </select>
+      <button class="btn btn-reroll" onclick="randomizeRlevel()">random</button>
+    </div>
+    <div class="control-row">
+      <span class="control-label">Relationship</span>
+      <select id="relationship">
+        <option value="loved">Loved</option>
+        <option value="friendly">Friendly</option>
+        <option value="peaceful">Peaceful</option>
+        <option value="neutral" selected>Neutral</option>
+        <option value="distrustful">Distrustful</option>
+        <option value="hostile">Hostile</option>
+        <option value="hated">Hated</option>
+      </select>
+      <button class="btn btn-reroll" onclick="randomizeRelationship()">random</button>
+    </div>
+    <div class="control-row" style="margin-top:6px">
+      <button class="btn btn-reroll" onclick="randomizeBoth()">randomize both</button>
+    </div>
+  </div>
+  <button class="btn btn-generate" onclick="generateFull()">&gt; GENERATE NPC</button>
+  <div class="output" id="output">
+    <div class="section" id="sec-name"><div class="section-head"><span class="section-title">Name</span><button class="btn btn-reroll" onclick="rerollName()">reroll</button></div><div id="name-body"></div></div>
+    <div class="section" id="sec-appearance"><div class="section-head"><span class="section-title">Appearance</span><button class="btn btn-reroll" onclick="rerollAppearance()">reroll</button></div><div id="appearance-body"></div></div>
+    <div class="section" id="sec-traits"><div class="section-head"><span class="section-title">Personality Traits</span><button class="btn btn-reroll" onclick="rerollTraits()">reroll</button></div><div id="traits-body"></div></div>
+    <div class="section" id="sec-identity"><div class="section-head"><span class="section-title">Identity</span><button class="btn btn-reroll" onclick="rerollIdentity()">reroll</button></div><div id="identity-body"></div></div>
+    <div class="section" id="sec-power"><div class="section-head"><span class="section-title">Power Level</span><button class="btn btn-reroll" onclick="rerollPower()">reroll</button></div><div id="power-body"></div></div>
+    <div class="section" id="sec-motivations"><div class="section-head"><span class="section-title">Motivations</span><button class="btn btn-reroll" onclick="rerollMotivations()">reroll</button></div><div id="motivations-body"></div></div>
+    <div class="section" id="sec-goal"><div class="section-head"><span class="section-title">NPC Goal</span><button class="btn btn-reroll" onclick="rerollGoal()">reroll</button></div><div id="goal-body"></div></div>
+    <div id="summary-body"></div>
+    <div class="sep">- - - - - - - - - - - - - - -</div>
+    <div class="section" id="sec-mood"><div class="section-head"><span class="section-title">Conversation Mood</span><button class="btn btn-reroll" onclick="rerollMood()">reroll</button></div><div id="mood-body"></div></div>
+    <div class="section" id="sec-bearing"><div class="section-head"><span class="section-title">Bearing &amp; Focus</span><button class="btn btn-reroll" onclick="rerollBearing()">reroll</button></div><div id="bearing-body"></div></div>
+    <div id="interaction-summary-body"></div>
+    <button class="btn btn-copy" id="btn-copy" onclick="copyToClipboard()">&gt; COPY TO CLIPBOARD</button>
+  </div>
+  <div class="footer">RUNE &middot; Based on UNE &copy; Zach Best (2007, 2014) &middot; Conjecture Games</div>
+</div>
+<script>
+// ============================================================
+// EXPANDED TABLES
+// ============================================================
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function d100(){return Math.floor(Math.random()*100)+1}
+
+// --- NAME TABLES ---
+const T_FIRST_MALE=["Aldric","Bram","Cael","Dorin","Edric","Fenn","Gareth","Hadrian","Ivor","Jorik","Kael","Leoric","Morden","Nox","Orin","Perrin","Quillan","Rask","Soren","Thane","Ulric","Varn","Wren","Xander","Yorick","Zarek","Ash","Bryn","Corwin","Dax","Egan","Flint","Grimm","Holt","Isen","Jareth","Kellan","Lux","Magnus","Nero","Osric","Pike","Rowan","Silas","Torin","Vex","Ward","Cyrus","Draven","Fenris","Harald","Bronn","Stoker","Mirz","Darius","Cedric","Alden","Bastion","Calder","Elric","Griffin","Lucian","Malrik","Orion","Percival","Roderick","Sterling","Theron","Victor","Wolfgang"];
+const T_FIRST_FEMALE=["Aelith","Brenna","Cira","Dahlia","Elara","Freya","Gwen","Hestia","Iris","Jael","Keira","Liora","Maren","Nyssa","Opal","Petra","Quinn","Rhea","Sable","Thera","Uma","Vesper","Wynn","Xyla","Yara","Zara","Asha","Blythe","Corin","Dusk","Ember","Faye","Gale","Haven","Isolde","Juniper","Kira","Lira","Mira","Neva","Orla","Pyre","Rue","Sylva","Tova","Veda","Willa","Cleo","Daria","Elowen","Rebecca","Astrid","Beatrix","Cordelia","Elysia","Fiora","Helena","Ingrid","Katarina","Lysandra","Morgana","Nerissa","Rowena","Selene","Tatiana","Vivienne","Winifred","Calista","Delphine","Evangeline"];
+const T_FIRST_NEUTRAL=["Ash","Briar","Cypress","Dune","Echo","Frost","Glen","Haze","Indigo","Jet","Kestrel","Lark","Moss","North","Onyx","Pine","Quill","Reed","Sage","Thorn","Vale","Wren","Zenith","Ember","Flint","Grey","Haven","Ivory","Lake","Mist","Nyx","Obsidian","Peak","Rain","Shade","Tide","Umber","Veil","Winter","Clay","Dusk","Elm","Fox","Gravel","Harbor","Iron","Jade","Kite","Leaf","Moth"];
+const T_MIDDLE=["","","","","","","","","","","Aldous","Blythe","Corren","Drake","Eamon","Falk","Grey","Hollis","Ira","Joss","Kael","Lorn","Mace","Neve","Oren","Parr","Quade","Rune","Syl","Tarn","Ursa","Vale","Wynn","Zeph","Ash","Bryn","Cole","Dawn","Fern"];
+const T_SURNAME=["Ashford","Blackwood","Crestfall","Dunmere","Eldridge","Fernsby","Greymoor","Halcroft","Ironwood","Jasper","Kaine","Lockwood","Morrow","Nighthollow","Oakveil","Pyke","Quenell","Ravencroft","Stormwind","Thornwall","Underhill","Voss","Whitmore","Yarrow","Ashgrove","Bloodworth","Coldwell","Darkholm","Everhart","Frostborn","Greystone","Halloway","Icewind","Kettleblack","Langford","Marsh","Northvale","Oakheart","Pennywhistle","Redthorn","Silverbane","Tidewell","Ulmer","Vandross","Wolfram","Aldsworth","Bramblecrest","Cairnwood","Duskmere","Emberly","Proudfoot","Whitemane","Hollowbrook","Cindervale","Moonridge","Ashwick","Brightwater","Copperfield","Dawnforge","Glassmere"];
+const T_GENDER=["male","male","male","male","female","female","female","female","non-binary","non-binary"];
+
+// --- APPEARANCE TABLES ---
+const T_EYE=["brown","brown","brown","blue","blue","green","hazel","hazel","grey","grey","amber","black","pale blue","violet","one blind eye","mismatched","bloodshot","golden","dark brown","ice blue","emerald","steel grey","honey","clouded","deep set","wide","narrow","almond-shaped","bright","dull"];
+const T_HAIR_COLOR=["black","black","black","brown","brown","brown","blonde","blonde","red","auburn","grey","white","silver","sandy","copper","dark brown","strawberry blonde","raven","salt-and-pepper","bald","platinum","ash blonde","chestnut","rust","flaxen","jet black","mousy","honey brown","steel grey","dyed bright"];
+const T_SKIN=["pale","pale","fair","fair","fair","olive","olive","tan","tan","brown","brown","dark brown","dark brown","deep brown","copper","ruddy","weathered","sun-darkened","freckled","ashen","scarred","pockmarked","smooth","leathery","calloused","rosy","sallow","bronzed","mottled","grey-tinged"];
+const T_BODY=["lean","lean","average","average","average","stocky","stocky","muscular","muscular","thin","thin","heavyset","heavyset","wiry","broad-shouldered","gaunt","barrel-chested","pear-shaped","athletic","hulking","lanky","compact","portly","sinewy","hunched","towering","squat","lithe","emaciated","brawny"];
+const T_HEIGHT=["very short","short","short","below average","below average","average","average","average","average","average","above average","above average","tall","tall","very tall","average","average","below average","above average","towering"];
+const T_SMELL=["unwashed","smoky","floral perfume","leather and oil","fresh bread","sweat and iron","herbs","wet dog","incense","nothing notable","nothing notable","nothing notable","nothing notable","nothing notable","ale and pipeweed","decay","sea salt","pine resin","cheap wine","blood","lavender","sawdust","horse","sulfur","old books","cooking spices","damp earth","antiseptic","rosewater","ozone"];
+const T_FACIAL_HAIR=["clean-shaven","clean-shaven","clean-shaven","clean-shaven","stubble","stubble","stubble","short beard","short beard","full beard","full beard","long beard","braided beard","handlebar mustache","thin mustache","mutton chops","goatee","soul patch","unkempt scruff","patchy stubble"];
+const T_RELATIONSHIP_STATUS=["single","single","single","single","married","married","married","widowed","widowed","betrothed","separated","divorced","it's complicated","secret lover","multiple partners","pining for another","sworn celibate","recently heartbroken","happily partnered","unknown"];
+
+// --- PERSONALITY TRAITS (expanded from Skull RPG 600+ & d1000 NPC Traits) ---
+const T_TRAIT_POSITIVE=["accessible","active","adaptable","admirable","adventurous","affable","agreeable","alert","altruistic","amiable","appreciative","articulate","aspiring","athletic","attentive","balanced","benevolent","bold","brave","brilliant","calm","capable","captivating","caring","charismatic","charming","cheerful","chivalrous","clean","clever","compassionate","conciliatory","confident","conscientious","considerate","constant","cooperative","courageous","courteous","creative","cultured","curious","daring","debonair","decent","decisive","dedicated","deep","dependable","determined","dignified","diligent","diplomatic","directed","disciplined","discreet","dramatic","dutiful","dynamic","earnest","educated","efficient","elegant","eloquent","empathetic","encouraging","enduring","energetic","enthusiastic","ethical","fair","faithful","fearless","firm","flexible","focused","forgiving","forthright","freethinking","friendly","fun-loving","gallant","generous","gentle","genuine","good-natured","gracious","hardworking","healthy","helpful","heroic","honest","honorable","hopeful","humble","humorous","idealistic","imaginative","impressive","incorruptible","independent","innovative","insightful","intelligent","intuitive","inventive","invulnerable","just","keen","kind","knowledgeable","leader","likeable","logical","lovable","loyal","magnanimous","mature","methodical","meticulous","moderate","modest","observant","open","optimistic","orderly","organized","original","passionate","patient","patriotic","peaceful","perceptive","persistent","personable","persuasive","playful","polished","polite","popular","practical","precise","principled","productive","profound","protective","prudent","punctual","purposeful","rational","realistic","reflective","relaxed","reliable","resilient","resourceful","respectful","responsible","responsive","reverential","romantic","sage","scholarly","scrupulous","secure","selfless","self-reliant","sensitive","sentimental","serious","sharing","shrewd","sincere","skillful","sociable","solid","sophisticated","spontaneous","stable","steadfast","stoic","strong","studious","subtle","sweet","sympathetic","systematic","tasteful","thorough","tidy","tolerant","trusting","understanding","upright","valiant","venturesome","versatile","vigorous","vivacious","warm","well-read","willing","wise","witty","youthful","zealous"];
+const T_TRAIT_NEGATIVE=["abrasive","abrupt","aggressive","aimless","aloof","amoral","angry","anxious","apathetic","argumentative","arrogant","artificial","asocial","bewildered","bitter","bland","blunt","boisterous","brutal","calculating","callous","cantankerous","careless","charmless","childish","clumsy","coarse","cold","complacent","compulsive","conceited","condescending","conformist","contemptible","controlling","cowardly","crafty","crass","critical","crude","cruel","cynical","deceitful","demanding","dependent","desperate","destructive","devious","difficult","dishonest","disloyal","disobedient","disorderly","disorganized","disrespectful","dogmatic","domineering","dull","easily discouraged","egocentric","envious","erratic","excitable","extravagant","fanatical","fickle","foolish","forgetful","fraudulent","frightening","frivolous","gloomy","graceless","greedy","grim","gullible","hateful","haughty","hedonistic","hesitant","hostile","ignorant","imitative","impatient","impractical","impulsive","inconsiderate","indecisive","indulgent","inert","insecure","insensitive","insincere","insulting","intolerant","irascible","irrational","irresponsible","irritable","jealous","lazy","loquacious","malicious","manipulative","meddlesome","melancholic","messy","miserable","miserly","moody","morbid","muddle-headed","naive","narcissistic","narrow-minded","neglectful","neurotic","nihilistic","obnoxious","obsessive","odd","opinionated","opportunistic","overbearing","paranoid","passive","pedantic","perverse","petty","pompous","possessive","power-hungry","predatory","prejudiced","presumptuous","pretentious","procrastinating","provocative","pugnacious","quarrelsome","reactionary","reckless","resentful","rigid","rowdy","ruthless","sadistic","scheming","scornful","secretive","selfish","shallow","shortsighted","shy","sloppy","sly","small-minded","sordid","spiteful","stiff","stubborn","stupid","submissive","superficial","superstitious","suspicious","tactless","tasteless","temperamental","tense","thievish","thoughtless","timid","treacherous","troublesome","uncaring","unconvincing","undisciplined","unfriendly","ungrateful","unimaginative","unreliable","unrestrained","unstable","vague","vain","vengeful","vindictive","violent","volatile","vulgar","wasteful","weak-willed","withdrawn","xenophobic","zany"];
+const T_TRAIT_NEUTRAL=["absentminded","ambitious","amusing","artful","ascetic","authoritarian","breezy","businesslike","casual","cerebral","circumspect","competitive","complex","conservative","contradictory","deceptive","determined","dominating","dreamy","driving","dry","earthy","emotional","enigmatic","experimental","formal","frugal","guileless","high-spirited","hurried","hypnotic","iconoclastic","idiosyncratic","impassive","impressionable","intense","irreverent","maternal","mellow","modern","moralistic","mystical","neutral","noncommittal","obedient","old-fashioned","ordinary","outspoken","paternalistic","physical","placid","political","predictable","preoccupied","private","progressive","proud","questioning","quiet","religious","reserved","restrained","retiring","sarcastic","self-conscious","sensual","skeptical","smooth","solemn","solitary","stern","strict","stubborn","stylish","subjective","surprising","tough","unaggressive","unchanging","unfathomable","unhurried","uninhibited","unpredictable","unsentimental","whimsical"];
+
+// --- NPC GOAL (from Oracle RPG + expanded) ---
+const T_GOAL=["obtain wealth","destroy a rival","protect a secret","find a lost artifact","gain political power","avenge a wrong","escape persecution","establish a guild","discover forbidden knowledge","convert others to their faith","overthrow authority","build an army","cure a disease","break a curse","fulfill a prophecy","repay a debt","rescue a loved one","explore unknown lands","broker peace between factions","start a rebellion","gain immortality","redeem past sins","reclaim stolen land","build a legacy","survive at all costs","expose corruption","prove their innocence","master a forbidden art","find a worthy successor","unite warring tribes","hoard resources","sabotage an organization","earn respect","find true love","recover lost memories","bring someone to justice","establish trade routes","protect the weak","gain divine favor","uncover a conspiracy","seal an ancient evil","create a masterwork","control information","guard a sacred site","hunt a dangerous beast","test a theory","collect rare specimens","map the unknown","settle an old score","free the enslaved"];
+
+// --- UNE CORE TABLES ---
+const T_MOD=[,"superfluous","addicted","conformist","nefarious","sensible","untrained","romantic","unreasonable","skilled","neglectful","lively","forthright","idealistic","unsupportive","rational","coarse","foolish","cunning","delightful","miserly","inept","banal","logical","subtle","reputable","wicked","lazy","pessimistic","solemn","habitual","meek","helpful","unconcerned","generous","docile","cheery","pragmatic","serene","thoughtful","hopeless","pleasant","insensitive","titled","inexperienced","prying","oblivious","refined","indispensable","scholarly","conservative","uncouth","willful","indifferent","fickle","elderly","sinful","naive","privileged","glum","likable","lethargic","defiant","obnoxious","insightful","tactless","fanatic","plebeian","childish","pious","uneducated","inconsiderate","cultured","revolting","curious","touchy","needy","dignified","pushy","kind","corrupt","jovial","shrewd","liberal","compliant","destitute","conniving","careful","alluring","defective","optimistic","affluent","despondent","mindless","passionate","devoted","established","unseemly","dependable","righteous","confident"];
+const T_NOUN=[,"gypsy","witch","merchant","expert","commoner","judge","ranger","occultist","reverend","thug","drifter","journeyman","statesman","astrologer","duelist","jack-of-all-trades","aristocrat","preacher","artisan","rogue","missionary","outcast","mercenary","caretaker","hermit","orator","chieftain","pioneer","burglar","vicar","officer","explorer","warden","outlaw","adept","bum","sorcerer","laborer","master","ascendant","villager","magus","conscript","worker","actor","herald","highwayman","fortune-hunter","governor","scrapper","monk","homemaker","recluse","steward","polymath","magician","traveler","vagrant","apprentice","politician","mediator","crook","civilian","activist","hero","champion","cleric","slave","gunman","clairvoyant","patriarch","shopkeeper","crone","adventurer","soldier","entertainer","craftsman","scientist","ascetic","superior","performer","magister","serf","brute","inquisitor","lord","villain","professor","servant","charmer","globetrotter","sniper","courtier","priest","tradesman","hitman","wizard","beggar","tradesman","warrior"];
+const T_MV=[,"advise","obtain","attempt","spoil","oppress","interact","create","abduct","promote","conceive","blight","progress","distress","possess","record","embrace","contact","pursue","associate","prepare","shepherd","abuse","indulge","chronicle","fulfill","drive","review","aid","follow","advance","guard","conquer","hinder","plunder","construct","encourage","agonize","comprehend","administer","relate","take","discover","deter","acquire","damage","publicize","burden","advocate","implement","understand","collaborate","strive","complete","compel","join","assist","defile","produce","institute","account","work","accompany","offend","guide","learn","persecute","communicate","process","report","develop","steal","suggest","weaken","achieve","secure","inform","patronize","depress","determine","seek","manage","suppress","proclaim","operate","access","refine","compose","undermine","explain","discourage","attend","detect","execute","maintain","realize","convey","rob","establish","overthrow","support"];
+const T_MN=[,"wealth","hardship","affluence","resources","prosperity","poverty","opulence","deprivation","success","distress","contraband","music","literature","technology","alcohol","medicines","beauty","strength","intelligence","force","the wealthy","the populous","enemies","the public","religion","the poor","family","the elite","academia","the forsaken","the law","the government","the oppressed","friends","criminals","allies","secret societies","the world","military","the church","dreams","discretion","love","freedom","pain","faith","slavery","enlightenment","racism","sensuality","dissonance","peace","discrimination","disbelief","pleasure","hate","happiness","servitude","harmony","justice","gluttony","lust","envy","greed","laziness","wrath","pride","purity","moderation","vigilance","zeal","composure","charity","modesty","atrocities","cowardice","narcissism","compassion","valor","patience","advice","propaganda","science","knowledge","communications","lies","myths","riddles","stories","legends","industry","new religions","progress","animals","ghosts","magic","nature","old religions","expertise","spirits"];
+
+function mnCol(r){return Math.floor((r-1)/20)}
+const PWR_T={1:[2,10,90,98],2:[4,15,85,96],3:[5,20,80,95],4:[8,25,75,92],5:[12,30,70,88]};
+function getPwr(rl,r){const t=PWR_T[rl];if(r<=t[0])return"Much Weaker";if(r<=t[1])return"Slightly Weaker";if(r<=t[2])return"Comparable";if(r<=t[3])return"Slightly Stronger";return"Much Stronger"}
+const MOOD_T={loved:[1,6,16,31,70,85,100],friendly:[2,8,20,40,76,89,100],peaceful:[3,11,25,55,82,93,100],neutral:[5,15,30,60,85,95,100],distrustful:[7,18,46,76,90,97,100],hostile:[11,24,61,81,93,98,100],hated:[15,30,69,84,94,99,100]};
+const MOOD_N=["Withdrawn","Guarded","Cautious","Neutral","Sociable","Helpful","Forthcoming"];
+function getMood(rel,r){const t=MOOD_T[rel];for(let i=0;i<t.length;i++)if(r<=t[i])return MOOD_N[i];return MOOD_N[6]}
+const B_DEM=[{n:"scheming",a:1,b:12},{n:"insane",a:13,b:24},{n:"friendly",a:25,b:36},{n:"hostile",a:37,b:49},{n:"inquisitive",a:50,b:62},{n:"knowing",a:63,b:75},{n:"mysterious",a:76,b:88},{n:"prejudiced",a:89,b:100}];
+const B_W={scheming:["intent","bargain","means","proposition","plan","compromise","agenda","arrangement","negotiation","plot"],insane:["madness","fear","accident","chaos","idiocy","illusion","turmoil","confusion","façade","bewilderment"],friendly:["alliance","comfort","gratitude","shelter","happiness","support","promise","delight","aid","celebration"],hostile:["death","capture","judgment","combat","surrender","rage","resentment","submission","injury","destruction"],inquisitive:["questions","investigation","interest","demand","suspicion","request","curiosity","skepticism","command","petition"],knowing:["report","effects","examination","records","account","news","history","telling","discourse","speech"],mysterious:["rumor","uncertainty","secrets","misdirection","whispers","lies","shadows","enigma","obscurity","conundrum"],prejudiced:["reputation","doubt","bias","dislike","partiality","belief","view","discrimination","assessment","difference"]};
+function getBearing(dr,br){let d=B_DEM[0];for(const x of B_DEM)if(dr>=x.a&&dr<=x.b){d=x;break}const i=Math.min(Math.floor((br-1)/10),9);return{demeanor:d.n,word:B_W[d.n][i]}}
+const FOCUS=["current scene","current scene","current scene","last story","last story","last story","equipment","equipment","equipment","parents","parents","parents","history","history","history","retainers","retainers","retainers","wealth","wealth","wealth","relics","relics","relics","last action","last action","last action","skills","skills","skills","superiors","superiors","superiors","fame","fame","fame","campaign","campaign","campaign","future action","future action","future action","friends","friends","friends","allies","allies","allies","last scene","last scene","last scene","contacts","contacts","contacts","flaws","flaws","flaws","antagonist","antagonist","antagonist","rewards","rewards","rewards","experience","experience","experience","knowledge","knowledge","knowledge","recent scene","recent scene","recent scene","community","community","community","treasure","treasure","treasure","the character","the character","the character","current story","current story","current story","family","family","family","power","power","power","weapons","weapons","weapons","previous scene","previous scene","previous scene","enemy","enemy","enemy","enemy"];
+function getFocus(r){return FOCUS[r-1]||"enemy"}
+
+// ============================================================
+// STATE
+// ============================================================
+let S={
+  nm:{first:"",middle:"",surname:"",gender:"",full:""},
+  app:{eye:"",hair:"",skin:"",body:"",height:"",smell:"",facial:"",rel:""},
+  traits:{positive:"",negative:"",neutral:""},
+  goal:"",
+  mod:{r:0,v:""},noun:{r:0,v:""},pwr:{r:0,v:""},mot:[],
+  mood:{r:0,v:""},bear:{dr:0,br:0,dem:"",w:""},focus:{r:0,v:""}
+};
+
+// ============================================================
+// ROLL
+// ============================================================
+function rollName(){
+  const g=pick(T_GENDER);S.nm.gender=g;
+  if(g==="male")S.nm.first=pick(T_FIRST_MALE);else if(g==="female")S.nm.first=pick(T_FIRST_FEMALE);else S.nm.first=pick(T_FIRST_NEUTRAL);
+  S.nm.middle=pick(T_MIDDLE);S.nm.surname=pick(T_SURNAME);
+  S.nm.full=S.nm.middle?`${S.nm.first} ${S.nm.middle} ${S.nm.surname}`:`${S.nm.first} ${S.nm.surname}`;
+}
+function rollAppearance(){
+  const g=S.nm.gender;
+  S.app.eye=pick(T_EYE);S.app.hair=pick(T_HAIR_COLOR);S.app.skin=pick(T_SKIN);S.app.body=pick(T_BODY);S.app.height=pick(T_HEIGHT);S.app.smell=pick(T_SMELL);
+  if(g==="male")S.app.facial=pick(T_FACIAL_HAIR);else S.app.facial=Math.random()<0.9?"none":pick(["faint stubble","peach fuzz","none"]);
+  S.app.rel=pick(T_RELATIONSHIP_STATUS);
+}
+function rollTraits(){S.traits.positive=pick(T_TRAIT_POSITIVE);S.traits.negative=pick(T_TRAIT_NEGATIVE);S.traits.neutral=pick(T_TRAIT_NEUTRAL)}
+function rollGoal(){S.goal=pick(T_GOAL)}
+function rollIdentity(){S.mod.r=d100();S.mod.v=T_MOD[S.mod.r];S.noun.r=d100();S.noun.v=T_NOUN[S.noun.r]}
+function rollPower(){const rl=+document.getElementById('rlevel').value;S.pwr.r=d100();S.pwr.v=getPwr(rl,S.pwr.r)}
+function rollMotivations(){S.mot=[];const used=[];for(let i=0;i<3;i++){const vr=d100(),v=T_MV[vr];let nr,n,c,a=0;do{nr=d100();n=T_MN[nr];c=mnCol(nr);a++}while(used.includes(c)&&a<50);used.push(c);S.mot.push({vr,v,nr,n})}}
+function rollMood(){const rel=document.getElementById('relationship').value;S.mood.r=d100();S.mood.v=getMood(rel,S.mood.r)}
+function rollBearing(){S.bear.dr=d100();S.bear.br=d100();const b=getBearing(S.bear.dr,S.bear.br);S.bear.dem=b.demeanor;S.bear.w=b.word;S.focus.r=d100();S.focus.v=getFocus(S.focus.r)}
+
+// ============================================================
+// RENDER
+// ============================================================
+function renderName(){
+  const n=S.nm;let h=`<div class="row"><span class="label">First</span> <span class="val">${n.first}</span></div>`;
+  if(n.middle)h+=`<div class="row"><span class="label">Middle</span> <span class="val">${n.middle}</span></div>`;
+  h+=`<div class="row"><span class="label">Surname</span> <span class="val">${n.surname}</span></div>`;
+  h+=`<div class="row"><span class="label">Gender</span> <span class="val">${n.gender}</span></div>`;
+  h+=`<div class="row" style="margin-top:10px"><span class="val-big">${n.full}</span></div>`;
+  document.getElementById('name-body').innerHTML=h;
+}
+function renderAppearance(){
+  const a=S.app;
+  document.getElementById('appearance-body').innerHTML=`
+    <div class="row"><span class="label">Eyes</span> <span class="val">${a.eye}</span></div>
+    <div class="row"><span class="label">Hair</span> <span class="val">${a.hair}</span></div>
+    <div class="row"><span class="label">Skin</span> <span class="val">${a.skin}</span></div>
+    <div class="row"><span class="label">Build</span> <span class="val">${a.body}</span></div>
+    <div class="row"><span class="label">Height</span> <span class="val">${a.height}</span></div>
+    <div class="row"><span class="label">Smell</span> <span class="val">${a.smell}</span></div>
+    <div class="row"><span class="label">Facial Hair</span> <span class="val">${a.facial}</span></div>
+    <div class="row"><span class="label">Status</span> <span class="val">${a.rel}</span></div>`;
+}
+function renderTraits(){
+  document.getElementById('traits-body').innerHTML=`
+    <div class="row"><span class="label">Positive</span> <span class="val">${S.traits.positive}</span></div>
+    <div class="row"><span class="label">Negative</span> <span class="val">${S.traits.negative}</span></div>
+    <div class="row"><span class="label">Neutral</span> <span class="val">${S.traits.neutral}</span></div>`;
+}
+function renderGoal(){
+  document.getElementById('goal-body').innerHTML=`<div class="row"><span class="val-big">${S.goal}</span></div>`;
+}
+function renderIdentity(){
+  document.getElementById('identity-body').innerHTML=`
+    <div class="row"><span class="label">Modifier</span> <span class="val">${S.mod.v}</span> <span class="roll-tag">${S.mod.r}</span></div>
+    <div class="row"><span class="label">Noun</span> <span class="val">${S.noun.v}</span> <span class="roll-tag">${S.noun.r}</span></div>
+    <div class="row" style="margin-top:8px"><span class="val-big">${S.mod.v} ${S.noun.v}</span></div>`;
+}
+function renderPower(){
+  const rl=document.getElementById('rlevel').value;const rn={1:"Order",2:"Calm",3:"Standard",4:"Disarray",5:"Chaos"};
+  document.getElementById('power-body').innerHTML=`
+    <div class="row"><span class="label">R-Level ${rl} (${rn[rl]})</span> <span class="roll-tag">${S.pwr.r}</span></div>
+    <div class="row"><span class="val-big">${S.pwr.v}</span></div>`;
+}
+function renderMotivations(){
+  let h='';S.mot.forEach(m=>{h+=`<div class="motivation-item"><span class="val-big">${m.v} ${m.n}</span> <span class="roll-tag">${m.vr}/${m.nr}</span></div>`;});
+  document.getElementById('motivations-body').innerHTML=h;
+}
+function renderSummary(){
+  const n=S.nm,a=S.app;
+  document.getElementById('summary-body').innerHTML=`
+    <div class="summary-box"><div class="summary-text"><strong>${n.full}</strong> is a ${a.height}, ${a.body} ${n.gender} with ${a.eye} eyes and ${a.hair} hair. ${S.traits.positive} yet ${S.traits.negative}. A <strong>${S.mod.v} ${S.noun.v}</strong>, ${S.pwr.v.toLowerCase()} to the party, who seeks to <strong>${S.mot[0]?.v} ${S.mot[0]?.n}</strong>, <strong>${S.mot[1]?.v} ${S.mot[1]?.n}</strong>, and <strong>${S.mot[2]?.v} ${S.mot[2]?.n}</strong>. Their goal: <strong>${S.goal}</strong>.<span class="cursor"></span></div></div>`;
+}
+function renderMood(){
+  const rel=document.getElementById('relationship').value;
+  document.getElementById('mood-body').innerHTML=`
+    <div class="row"><span class="label">Relationship: ${rel}</span> <span class="roll-tag">${S.mood.r}</span></div>
+    <div class="row"><span class="val-big">${S.mood.v}</span></div>`;
+}
+function renderBearing(){
+  document.getElementById('bearing-body').innerHTML=`
+    <div class="row"><span class="label">Demeanor</span> <span class="val">${S.bear.dem}</span> <span class="roll-tag">${S.bear.dr}</span></div>
+    <div class="row"><span class="label">Bearing</span> <span class="val">${S.bear.w}</span> <span class="roll-tag">${S.bear.br}</span></div>
+    <div class="row" style="margin-top:6px"><span class="label">Focus</span> <span class="val">${S.focus.v}</span> <span class="roll-tag">${S.focus.r}</span></div>`;
+}
+function renderInteraction(){
+  document.getElementById('interaction-summary-body').innerHTML=`
+    <div class="summary-box"><div class="summary-text">The <strong>${S.bear.dem}</strong> NPC speaks of <strong>${S.bear.w}</strong> regarding the PC's <strong>${S.focus.v}</strong>. Current mood: <strong>${S.mood.v}</strong>.<span class="cursor"></span></div></div>`;
+}
+
+// ============================================================
+// GENERATE + REROLLS
+// ============================================================
+function renderAll(){renderName();renderAppearance();renderTraits();renderIdentity();renderPower();renderMotivations();renderGoal();renderSummary();renderMood();renderBearing();renderInteraction()}
+function generateFull(){
+  rollName();rollAppearance();rollTraits();rollGoal();rollIdentity();rollPower();rollMotivations();rollMood();rollBearing();
+  renderAll();
+  document.getElementById('output').classList.add('visible');
+  document.getElementById('sec-name').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function rerollName(){rollName();renderName();renderSummary()}
+function rerollAppearance(){rollAppearance();renderAppearance();renderSummary()}
+function rerollTraits(){rollTraits();renderTraits();renderSummary()}
+function rerollGoal(){rollGoal();renderGoal();renderSummary()}
+function rerollIdentity(){rollIdentity();renderIdentity();renderSummary()}
+function rerollPower(){rollPower();renderPower();renderSummary()}
+function rerollMotivations(){rollMotivations();renderMotivations();renderSummary()}
+function rerollMood(){rollMood();renderMood();renderInteraction()}
+function rerollBearing(){rollBearing();renderBearing();renderInteraction()}
+
+function randomizeRlevel(){document.getElementById('rlevel').value=String(Math.floor(Math.random()*5)+1);if(document.getElementById('output').classList.contains('visible'))rerollPower()}
+function randomizeRelationship(){const o=["loved","friendly","peaceful","neutral","distrustful","hostile","hated"];document.getElementById('relationship').value=o[Math.floor(Math.random()*o.length)];if(document.getElementById('output').classList.contains('visible'))rerollMood()}
+function randomizeBoth(){randomizeRlevel();randomizeRelationship()}
+
+async function copyToClipboard(){
+  const n=S.nm,a=S.app,rel=document.getElementById('relationship').value;
+  let t=`RUNE - NPC Generator\n====================\n\n`;
+  t+=`NAME\n  First:         ${n.first}\n`;if(n.middle)t+=`  Middle:        ${n.middle}\n`;
+  t+=`  Surname:       ${n.surname}\n  Gender:        ${n.gender}\n  Full Name:     ${n.full}\n\n`;
+  t+=`APPEARANCE\n  Eyes:          ${a.eye}\n  Hair:          ${a.hair}\n  Skin:          ${a.skin}\n  Build:         ${a.body}\n  Height:        ${a.height}\n  Smell:         ${a.smell}\n  Facial Hair:   ${a.facial}\n  Status:        ${a.rel}\n\n`;
+  t+=`PERSONALITY TRAITS\n  Positive:      ${S.traits.positive}\n  Negative:      ${S.traits.negative}\n  Neutral:       ${S.traits.neutral}\n\n`;
+  t+=`IDENTITY\n  ${S.mod.v} ${S.noun.v}\n\n`;
+  t+=`POWER LEVEL\n  ${S.pwr.v}\n\n`;
+  t+=`MOTIVATIONS\n`;S.mot.forEach((m,i)=>{t+=`  ${i+1}. ${m.v} ${m.n}\n`;});
+  t+=`\nNPC GOAL\n  ${S.goal}\n\n`;
+  t+=`SUMMARY\n  ${n.full} is a ${a.height}, ${a.body} ${n.gender} with ${a.eye} eyes and ${a.hair} hair. ${S.traits.positive} yet ${S.traits.negative}. A ${S.mod.v} ${S.noun.v}, ${S.pwr.v.toLowerCase()} to the party, who seeks to ${S.mot[0]?.v} ${S.mot[0]?.n}, ${S.mot[1]?.v} ${S.mot[1]?.n}, and ${S.mot[2]?.v} ${S.mot[2]?.n}. Their goal: ${S.goal}.\n\n`;
+  t+=`--------------------\n\nCONVERSATION MOOD\n  Relationship:  ${rel}\n  Mood:          ${S.mood.v}\n\n`;
+  t+=`BEARING & FOCUS\n  Demeanor:      ${S.bear.dem}\n  Bearing:       ${S.bear.w}\n  Focus:         ${S.focus.v}\n\n`;
+  t+=`INTERACTION\n  The ${S.bear.dem} NPC speaks of ${S.bear.w} regarding the PC's ${S.focus.v}. Current mood: ${S.mood.v}.\n`;
+  const ta=document.createElement('textarea');
+  ta.value=t;ta.style.position='fixed';ta.style.left='-9999px';ta.style.top='-9999px';
+  document.body.appendChild(ta);ta.focus();ta.select();
+  let ok=false;
+  try{ok=document.execCommand('copy')}catch(e){ok=false}
+  if(!ok){try{await navigator.clipboard.writeText(t);ok=true}catch(e2){}}
+  document.body.removeChild(ta);
+  const b=document.getElementById('btn-copy');
+  if(ok){b.textContent='COPIED';b.classList.add('copied')}else{b.textContent='COPY FAILED'}
+  setTimeout(()=>{b.textContent='> COPY TO CLIPBOARD';b.classList.remove('copied')},2000);
+}
+</script>
+</body>
+</html>
